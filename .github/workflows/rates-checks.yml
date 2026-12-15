@@ -1,0 +1,42 @@
+name: Rates safety checks — BOTH apps
+
+# Always run on PR: a path-filtered required check could otherwise remain pending.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rates-verify:
+    name: Both tables and regression tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: No unconfirmed published rates, no gaps, both copies identical
+        run: python3 tools/verify_rate_tables.py
+      - name: Validator's own negative and positive tests
+        run: python3 -m unittest discover -s tests -p 'test_rate_pipeline.py' -v
+      - name: "Classic app: current calculations and 2027 boundary"
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+      - name: "Studio: current calculations, 2027 boundary and offline behavior"
+        working-directory: studio
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+      - name: PWA cache revision required when rates change in a PR
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_BRANCH: ${{ github.base_ref }}
+        run: python3 tools/verify_sw_bumps.py "origin/$BASE_BRANCH"
