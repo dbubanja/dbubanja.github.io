@@ -26,11 +26,11 @@ jobs:
         run: python3 tools/verify_rate_tables.py
       - name: Validator's own negative and positive tests
         run: python3 -m unittest discover -s tests -p 'test_rate_pipeline.py' -v
-      - name: Classic app: current calculations and 2027 boundary
+      - name: "Classic app: current calculations and 2027 boundary"
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
-      - name: Studio: current calculations, 2027 boundary and offline behavior
+      - name: "Studio: current calculations, 2027 boundary and offline behavior"
         working-directory: studio
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
